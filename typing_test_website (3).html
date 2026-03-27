@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-gradient-to-br from-black via-gray-900 to-gray-800 text-white min-h-screen font-sans p-6">
+
+<div class="max-w-6xl mx-auto">
+  <h1 class="text-4xl font-extrabold mb-6 text-center tracking-wide bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+    ⚡ Typing Test
+  </h1>
+
+  <div id="textBox" class="bg-white/5 backdrop-blur-xl p-6 rounded-2xl mb-4 border border-white/10 text-lg leading-relaxed shadow-lg"></div>
+
+  <textarea id="input" class="w-full p-4 rounded-2xl bg-black/40 border border-white/10 focus:ring-2 focus:ring-purple-500 outline-none" rows="4" placeholder="Start typing..."></textarea>
+
+  <div class="grid grid-cols-4 gap-4 mt-6 text-center">
+    <div class="card"><p>Time</p><h2 id="time">0</h2></div>
+    <div class="card"><p>WPM</p><h2 id="wpm">0</h2></div>
+    <div class="card"><p>Accuracy</p><h2 id="accuracy">100%</h2></div>
+    <div class="card"><p>Errors</p><h2 id="errors">0</h2></div>
+  </div>
+
+  <div class="flex gap-3 mt-6">
+    <!-- Buttons to select level -->
+    <button onclick="setLevel(30)" class="btn">Easy (30 words)</button>
+    <button onclick="setLevel(60)" class="btn bg-gradient-to-r from-purple-600 to-blue-600">Medium (60 words)</button>
+    <button onclick="setLevel(100)" class="btn">Hard (100 words)</button>
+    <button onclick="resetTest()" class="btn">Restart</button>
+  </div>
+
+  <div class="mt-10">
+    <h2 class="text-2xl font-bold mb-4">📊 Analytics Dashboard</h2>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="chartBox"><canvas id="wpmChart"></canvas></div>
+      <div class="chartBox"><canvas id="accChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<audio id="typeSound" src="https://www.soundjay.com/mechanical/keyboard-1.mp3"></audio>
+
+<style>
+.card{background:rgba(255,255,255,0.05);padding:15px;border-radius:15px;border:1px solid rgba(255,255,255,0.1)}
+.card h2{font-size:22px;font-weight:bold}
+.btn{flex:1;background:rgba(255,255,255,0.1);padding:12px;border-radius:12px;transition:0.3s}
+.btn:hover{transform:scale(1.05);background:rgba(255,255,255,0.2)}
+.chartBox{background:rgba(255,255,255,0.05);padding:20px;border-radius:20px;border:1px solid rgba(255,255,255,0.1)}
+.char{transition:0.2s}
+</style>
+
+<script>
+const aiWords=["future","technology","innovation","typing","speed","accuracy","focus","performance","digital","system","learning","keyboard","efficiency","development","progress","automation","intelligence","practice"];
+
+let currentText="";
+let startTime=null;
+let timerInterval;
+let historyWPM=[];
+let historyAcc=[];
+let currentLevel=60; // default 60 words
+
+const textBox=document.getElementById('textBox');
+const input=document.getElementById('input');
+const sound=document.getElementById('typeSound');
+
+function renderText(){
+ textBox.innerHTML=currentText.split('').map(c=>`<span class='char text-gray-400'>${c}</span>`).join('');
+}
+
+function setLevel(words){
+ currentLevel=words; // set paragraph length
+ generateAIText();
+}
+
+function generateAIText(){
+ let sentence="";
+ for(let i=0;i<currentLevel;i++){
+  sentence+=aiWords[Math.floor(Math.random()*aiWords.length)] + " ";
+ }
+ currentText=sentence.trim()+".";
+ renderText();
+ resetTest();
+}
+
+input.addEventListener('input',()=>{
+ if(!startTime){startTime=new Date();timerInterval=setInterval(updateTime,1000)}
+ sound.currentTime=0; sound.play();
+
+ const typed=input.value;
+ const chars=document.querySelectorAll('.char');
+ let correct=0,errors=0;
+
+ chars.forEach((c,i)=>{
+  if(typed[i]==null){c.className='char text-gray-400'}
+  else if(typed[i]===currentText[i]){c.className='char text-green-400';correct++}
+  else{c.className='char text-red-400';errors++}
+ });
+
+ document.getElementById('errors').innerText=errors;
+ const acc=typed.length?Math.round((correct/typed.length)*100):100;
+ document.getElementById('accuracy').innerText=acc+"%";
+ const elapsed=(new Date()-startTime)/1000/60;
+ const wpm=elapsed>0?Math.round((typed.length/5)/elapsed):0;
+ document.getElementById('wpm').innerText=wpm;
+
+ if(typed===currentText){
+  clearInterval(timerInterval);
+  historyWPM.push(wpm);
+  historyAcc.push(acc);
+  drawCharts();
+ }
+});
+
+function updateTime(){
+ document.getElementById('time').innerText=Math.floor((new Date()-startTime)/1000);
+}
+
+function resetTest(){
+ input.value='';
+ startTime=null;
+ clearInterval(timerInterval);
+ document.getElementById('time').innerText=0;
+ document.getElementById('wpm').innerText=0;
+ document.getElementById('accuracy').innerText='100%';
+ document.getElementById('errors').innerText=0;
+}
+
+function drawCharts(){
+ new Chart(document.getElementById('wpmChart'),{type:'line',data:{labels:historyWPM.map((_,i)=>i+1),datasets:[{label:'WPM',data:historyWPM}]}});
+ new Chart(document.getElementById('accChart'),{type:'line',data:{labels:historyAcc.map((_,i)=>i+1),datasets:[{label:'Accuracy',data:historyAcc}]}});
+}
+
+newText();
+</script>
+
+</body>
+</html>
